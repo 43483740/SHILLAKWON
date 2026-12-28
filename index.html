@@ -178,12 +178,11 @@
   <script>
     const NCP_KEY_ID = "l6sqku8qgj";
 
-    // 본인 GitHub 저장소 정보에 맞게 수정하세요.
     const GITHUB_USER = "43483740";
     const GITHUB_REPO = "SHILLAKWON";
     const GITHUB_BRANCH = "main";
-    const JSON_PATH = "SHILLAKWON/hospitals_merged.json";
-    const HOSPITAL_JSON_URL = `https://raw.githubusercontent.com/43483740/SHILLAKWON/refs/heads/main/hospitals_merged.json`;
+    const JSON_PATH = "hospitals_merged.json";
+    const HOSPITAL_JSON_URL = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${JSON_PATH}`;
 
     const ORIGIN = {
       name: "인천 쉴낙원 장례식장",
@@ -192,23 +191,14 @@
       lng: 126.753828768644
     };
 
-    const FEE_RULES = [
-      { label: "인천 검단구", fee: "3만원", keys: ["검단"] },
-      { label: "인천 연수구(송도)", fee: "3만원", keys: ["송도", "연수구"] },
-      { label: "인천 남동구 논현동", fee: "3만원", keys: ["논현동", "논현"] },
-      { label: "영종", fee: "8만원", keys: ["영종", "운서", "중구 영종"] },
-      { label: "강화", fee: "13만원", keys: ["강화"] },
+    const GYEONGGI_RULES = [
       { label: "부천시 소사구", fee: "3만원", keys: ["소사구", "소사"] },
-      { label: "인천 (기본)", fee: "0원", keys: ["인천", "계양구", "부평구", "미추홀구", "서구", "동구", "남구"] },
       { label: "부천 (기본)", fee: "0원", keys: ["부천", "원미구", "오정구"] },
       { label: "김포", fee: "5~8만원", keys: ["김포"] },
       { label: "파주", fee: "10~13만원", keys: ["파주"] },
       { label: "고양, 일산", fee: "8만원", keys: ["고양", "일산"] },
       { label: "시흥", fee: "5만원", keys: ["시흥"] },
       { label: "광명", fee: "8만원", keys: ["광명"] },
-      { label: "서울 강서·양천·구로·영등포구", fee: "8만원", keys: ["강서구", "양천구", "구로구", "영등포구"] },
-      { label: "서울 도봉·노원·중랑·강동·송파구", fee: "13만원", keys: ["도봉구", "노원구", "중랑구", "강동구", "송파구"] },
-      { label: "서울 그 외 나머지 구", fee: "10만원", keys: ["서울"] },
       { label: "안양·과천·의왕·안산·군포", fee: "10만원", keys: ["안양", "과천", "의왕", "안산", "군포"] },
       { label: "수원·화성·성남·하남·구리·의정부·양주", fee: "13만원", keys: ["수원", "화성", "성남", "하남", "구리", "의정부", "양주"] },
       { label: "오산·남양주·동두천·용인·광주·평택·안성·포천", fee: "18만원", keys: ["오산", "남양주", "동두천", "용인", "광주", "평택", "안성", "포천"] },
@@ -262,13 +252,23 @@
       originLabel.open(naverMap, originMarker);
     }
 
+    function clearNaverRoute() {
+      if (destMarker) {
+        destMarker.setMap(null);
+        destMarker = null;
+      }
+      if (routeLine) {
+        routeLine.setMap(null);
+        routeLine = null;
+      }
+    }
+
     function drawNaverRoute(dest) {
       if (!naverMap || !window.naver || !naver.maps || authFailed) return;
       const originPos = new naver.maps.LatLng(ORIGIN.lat, ORIGIN.lng);
       const destPos = new naver.maps.LatLng(dest.lat, dest.lng);
 
-      if (destMarker) destMarker.setMap(null);
-      if (routeLine) routeLine.setMap(null);
+      clearNaverRoute();
 
       destMarker = new naver.maps.Marker({
         position: destPos,
@@ -302,6 +302,7 @@
     }
 
     function parseCoord(val) {
+      if (val === "" || val === null || val === undefined) return null;
       const n = Number(val);
       return Number.isFinite(n) ? n : null;
     }
@@ -376,10 +377,52 @@
       );
     }
 
-    function matchRule(text) {
+    function detectSido(text) {
       const n = normalize(text);
-      for (const rule of FEE_RULES) {
-        if (rule.keys.some((k) => n.includes(normalize(k)))) return rule;
+      if (n.includes("서울특별시") || n.startsWith("서울") || n.includes("서울시")) return "서울";
+      if (n.includes("인천광역시") || n.startsWith("인천") || n.includes("인천시")) return "인천";
+      if (n.includes("경기도") || n.startsWith("경기")) return "경기";
+      return "";
+    }
+
+    function matchRule(item) {
+      const region = item.region || "";
+      const address = item.address || "";
+      const name = item.name || "";
+
+      const addrSource = `${region} ${address}`.trim();
+      const sido = detectSido(addrSource) || detectSido(name);
+      const addrNorm = normalize(addrSource);
+
+      if (sido === "서울") {
+        if (["강서구", "양천구", "구로구", "영등포구"].some((k) => addrNorm.includes(k))) {
+          return { label: "서울 강서·양천·구로·영등포구", fee: "8만원" };
+        }
+        if (["도봉구", "노원구", "중랑구", "강동구", "송파구"].some((k) => addrNorm.includes(k))) {
+          return { label: "서울 도봉·노원·중랑·강동·송파구", fee: "13만원" };
+        }
+        return { label: "서울 그 외 나머지 구", fee: "10만원" };
+      }
+
+      if (sido === "인천") {
+        if (addrNorm.includes("강화")) return { label: "강화", fee: "13만원" };
+        if (addrNorm.includes("영종") || addrNorm.includes("운서")) return { label: "영종", fee: "8만원" };
+        if (addrNorm.includes("검단")) return { label: "인천 검단구", fee: "3만원" };
+        if (addrNorm.includes("송도") || addrNorm.includes("연수구")) return { label: "인천 연수구(송도)", fee: "3만원" };
+        if (addrNorm.includes("논현동") || addrNorm.includes("논현")) return { label: "인천 남동구 논현동", fee: "3만원" };
+        return { label: "인천 (기본)", fee: "0원" };
+      }
+
+      if (sido === "경기") {
+        for (const rule of GYEONGGI_RULES) {
+          if (rule.keys.some((k) => addrNorm.includes(normalize(k)))) return rule;
+        }
+        return null;
+      }
+
+      const fallbackNorm = normalize(`${addrSource} ${name}`);
+      for (const rule of GYEONGGI_RULES) {
+        if (rule.keys.some((k) => fallbackNorm.includes(normalize(k)))) return rule;
       }
       return null;
     }
@@ -406,7 +449,7 @@
     }
 
     function applyResult(item, sourceLabel) {
-      const rule = matchRule(`${item.region || ""} ${item.address || ""} ${item.name || ""}`);
+      const rule = matchRule(item);
       document.getElementById("placeLabel").textContent = item.name || "-";
       document.getElementById("addressText").textContent = `주소: ${item.address || "주소 미확인"}`;
       document.getElementById("matchSource").textContent = `매칭 방식: ${sourceLabel}`;
@@ -421,6 +464,8 @@
 
       if (typeof item.lat === "number" && typeof item.lng === "number") {
         drawNaverRoute(item);
+      } else {
+        clearNaverRoute();
       }
 
       const goal = encodeURIComponent(`${item.name} ${item.address}`.trim());
