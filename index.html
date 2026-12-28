@@ -352,3 +352,44 @@
       const goal = encodeURIComponent(item.name);
       document.getElementById("naverLink").href = `https://map.naver.com/p/search/${goal}`;
     }
+
+    function runSearch(overrideQuery) {
+      const raw = (overrideQuery ?? document.getElementById("queryInput").value).trim();
+      if (!raw) return;
+
+      const hits = findHospitals(raw);
+      if (hits.length > 0) {
+        renderCandidates(hits, hits[0].name);
+        applyResult(hits[0], hits.length > 1 ? `내장 병원 사전 (${hits.length}건)` : "내장 병원 사전");
+        return;
+      }
+
+      renderCandidates([], "");
+      applyResult(
+        { name: raw, address: `${raw} (사전 미등록 — 지역명 기준 판정)` },
+        "지역 키워드 폴백"
+      );
+    }
+
+    const dl = document.getElementById("hospitalSuggest");
+    HOSPITAL_DB.forEach((h) => {
+      const opt = document.createElement("option");
+      opt.value = h.name;
+      dl.appendChild(opt);
+    });
+
+    document.getElementById("searchBtn").onclick = () => runSearch();
+    document.getElementById("queryInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runSearch();
+    });
+
+    const sdk = document.createElement("script");
+    sdk.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(NCP_KEY_ID)}`;
+    sdk.async = true;
+    sdk.onload = initNaverMap;
+    sdk.onerror = () =>
+      showMapAlert("네이버 지도 SDK 네트워크 로드에 실패했습니다.");
+    document.body.appendChild(sdk);
+  </script>
+</body>
+</html>
