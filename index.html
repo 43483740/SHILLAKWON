@@ -148,12 +148,6 @@
       gap: 8px;
       margin-top: 16px;
     }
-    .toast {
-      display: none;
-      margin-top: 10px;
-      font-size: 13px;
-      color: #1a73e8;
-    }
   </style>
 </head>
 <body>
@@ -198,13 +192,13 @@
   </div>
 
   <script>
-    const NCP_KEY_ID = "l6sqku8qgj";
+    const NCP_KEY_ID = "새_API_키_입력";
 
     const ORIGIN = {
       name: "인천 쉴낙원 장례식장",
       address: "인천광역시 계양구 아나지로552",
-      lat: 37.5247540,
-      lng: 126.7538287
+      lat: 37.5419,
+      lng: 126.7318
     };
 
     const HOSPITAL_DB = [
@@ -253,6 +247,7 @@
 
     let naverMap = null;
     let originMarker = null;
+    let originLabel = null;
     let destMarker = null;
     let routeLine = null;
     let authFailed = false;
@@ -275,155 +270,18 @@
 
     function initNaverMap() {
       if (!window.naver || !naver.maps) {
-        showMapAlert("네이버 지도 스크립트를 불러오지 못했습니다. (로컬 서버 http://localhost:5500 접속 및 키/도메인 등록 확인)");
+        showMapAlert("네이버 지도 스크립트를 불러오지 못했습니다.");
         return;
       }
       const center = new naver.maps.LatLng(ORIGIN.lat, ORIGIN.lng);
       naverMap = new naver.maps.Map("naverMap", {
         center,
-        zoom: 11
+        zoom: 14
       });
       originMarker = new naver.maps.Marker({
         position: center,
         map: naverMap,
         title: ORIGIN.name
       });
-    }
-
-    function drawNaverRoute(dest) {
-      if (!naverMap || !window.naver || !naver.maps || authFailed) return;
-      const originPos = new naver.maps.LatLng(ORIGIN.lat, ORIGIN.lng);
-      const destPos = new naver.maps.LatLng(dest.lat, dest.lng);
-
-      if (destMarker) destMarker.setMap(null);
-      if (routeLine) routeLine.setMap(null);
-
-      destMarker = new naver.maps.Marker({
-        position: destPos,
-        map: naverMap,
-        title: dest.name
-      });
-
-      routeLine = new naver.maps.Polyline({
-        map: naverMap,
-        path: [originPos, destPos],
-        strokeColor: "#03c75a",
-        strokeWeight: 4,
-        strokeOpacity: 0.9
-      });
-
-      const bounds = new naver.maps.LatLngBounds(originPos, destPos);
-      naverMap.fitBounds(bounds, { top: 48, right: 48, bottom: 48, left: 48 });
-    }
-
-    function normalize(str) {
-      return (str || "").replace(/\s+/g, "").toLowerCase();
-    }
-
-    function findHospitals(query) {
-      const q = normalize(query);
-      if (!q) return [];
-      return HOSPITAL_DB.filter(
-        (h) => normalize(h.name).includes(q) || normalize(h.address).includes(q)
-      );
-    }
-
-    function matchRule(text) {
-      const n = normalize(text);
-      for (const rule of FEE_RULES) {
-        if (rule.keys.some((k) => n.includes(normalize(k)))) return rule;
-      }
-      return null;
-    }
-
-    function renderCandidates(list, selectedName) {
-      const box = document.getElementById("candidateBox");
-      box.innerHTML = "";
-      if (list.length <= 1) return;
-
-      list.forEach((h) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cand-btn";
-        btn.textContent = h.name + (h.name === selectedName ? " ✓" : "");
-        btn.onclick = () => applyResult(h, "내장 병원 사전(다중 후보 선택)");
-        box.appendChild(btn);
-      });
-    }
-
-    function applyResult(item, sourceLabel) {
-      const rule = matchRule(`${item.address} ${item.name}`);
-      document.getElementById("placeLabel").textContent = item.name;
-      document.getElementById("addressText").textContent = `주소: ${item.address}`;
-      document.getElementById("matchSource").textContent = `매칭 방식: ${sourceLabel}`;
-
-      if (rule) {
-        document.getElementById("feeText").textContent = rule.fee;
-        document.getElementById("matchedRule").textContent = `적용 구간: ${rule.label}`;
-      } else {
-        document.getElementById("feeText").textContent = "별도 확인";
-        document.getElementById("matchedRule").textContent = "등록된 권역 규칙에 없는 위치입니다.";
-      }
-
-      if (typeof item.lat === "number" && typeof item.lng === "number") {
-        drawNaverRoute(item);
-      }
-
-      const start = encodeURIComponent(ORIGIN.address);
-      const goal = encodeURIComponent(item.name);
-      document.getElementById("naverLink").href = `https://map.naver.com/p/search/${goal}`;
-    }
-
-    function runSearch(overrideQuery) {
-      const raw = (overrideQuery ?? document.getElementById("queryInput").value).trim();
-      if (!raw) return;
-
-      const hits = findHospitals(raw);
-      if (hits.length > 0) {
-        renderCandidates(hits, hits[0].name);
-        applyResult(hits[0], hits.length > 1 ? `내장 병원 사전 (${hits.length}건)` : "내장 병원 사전");
-        return;
-      }
-
-      renderCandidates([], "");
-      applyResult(
-        { name: raw, address: `${raw} (사전 미등록 — 지역명 기준 판정)` },
-        "지역 키워드 폴백"
-      );
-    }
-
-    const dl = document.getElementById("hospitalSuggest");
-    HOSPITAL_DB.forEach((h) => {
-      const opt = document.createElement("option");
-      opt.value = h.name;
-      dl.appendChild(opt);
-    });
-
-    const chipBox = document.getElementById("presetChips");
-    PRESETS.forEach((name) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "chip";
-      btn.textContent = name;
-      btn.onclick = () => {
-        document.getElementById("queryInput").value = name;
-        runSearch(name);
-      };
-      chipBox.appendChild(btn);
-    });
-
-    document.getElementById("searchBtn").onclick = () => runSearch();
-    document.getElementById("queryInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runSearch();
-    });
-
-    const sdk = document.createElement("script");
-    sdk.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(NCP_KEY_ID)}`;
-    sdk.async = true;
-    sdk.onload = initNaverMap;
-    sdk.onerror = () =>
-      showMapAlert("네이버 지도 SDK 네트워크 로드에 실패했습니다. http://localhost:5500으로 열었는지 확인해 주세요.");
-    document.body.appendChild(sdk);
-  </script>
-</body>
-</html>
+      originLabel = new naver.maps.InfoWindow({
+        content: `<div style="padding:4px 8px
