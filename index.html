@@ -372,7 +372,6 @@
       const start = encodeURIComponent(ORIGIN.address);
       const goal = encodeURIComponent(item.name);
       document.getElementById("naverLink").href = `https://map.naver.com/p/search/${goal}`;
-      document.getElementById("kakaoLink").href = `https://map.kakao.com/?sName=${start}&eName=${goal}`;
     }
 
     function runSearch(overrideQuery) {
@@ -417,21 +416,6 @@
     document.getElementById("queryInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") runSearch();
     });
-
-    document.getElementById("copyBtn").onclick = async () => {
-      const text = [
-        `[${ORIGIN.name}] 이송비 안내`,
-        `출발지: ${document.getElementById("placeLabel").textContent} (${document.getElementById("addressText").textContent.replace("주소: ", "")})`,
-        `도착지: ${ORIGIN.address}`,
-        `예상 이송비: ${document.getElementById("feeText").textContent} (${document.getElementById("matchedRule").textContent})`
-      ].join("\n");
-      try {
-        await navigator.clipboard.writeText(text);
-        const toast = document.getElementById("copyToast");
-        toast.style.display = "block";
-        setTimeout(() => (toast.style.display = "none"), 1800);
-      } catch (e) {}
-    };
 
     const sdk = document.createElement("script");
     sdk.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(NCP_KEY_ID)}`;
