@@ -43,7 +43,7 @@
       display: flex;
       gap: 8px;
       max-width: 740px;
-      margin: 0 auto 12px;
+      margin: 0 auto 22px;
     }
     input[type="text"] {
       flex: 1;
@@ -68,21 +68,6 @@
       border-color: var(--accent);
       color: #fff;
       font-weight: 600;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      justify-content: center;
-      margin-bottom: 20px;
-    }
-    .chip {
-      font-size: 12px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      cursor: pointer;
     }
     .grid {
       display: grid;
@@ -166,8 +151,6 @@
       <button class="primary" id="searchBtn" type="button">조회</button>
     </div>
 
-    <div class="chips" id="presetChips"></div>
-
     <div class="grid">
       <div class="card">
         <div class="meta">예상 이송비</div>
@@ -243,8 +226,6 @@
       { label: "양평·여주·이천·가평·연천", fee: "30만원", keys: ["양평", "여주", "이천", "가평", "연천"] }
     ];
 
-    const PRESETS = ["길병원", "인하대병원", "부평세림병원", "검단탑병원", "부천성모병원", "이대서울병원"];
-
     let naverMap = null;
     let originMarker = null;
     let originLabel = null;
@@ -284,4 +265,90 @@
         title: ORIGIN.name
       });
       originLabel = new naver.maps.InfoWindow({
-        content: `<div style="padding:4px 8px
+        content: `<div style="padding:4px 8px;font-size:12px;font-weight:600;">${ORIGIN.name}</div>`
+      });
+      originLabel.open(naverMap, originMarker);
+    }
+
+    function drawNaverRoute(dest) {
+      if (!naverMap || !window.naver || !naver.maps || authFailed) return;
+      const originPos = new naver.maps.LatLng(ORIGIN.lat, ORIGIN.lng);
+      const destPos = new naver.maps.LatLng(dest.lat, dest.lng);
+
+      if (destMarker) destMarker.setMap(null);
+      if (routeLine) routeLine.setMap(null);
+
+      destMarker = new naver.maps.Marker({
+        position: destPos,
+        map: naverMap,
+        title: dest.name
+      });
+
+      routeLine = new naver.maps.Polyline({
+        map: naverMap,
+        path: [originPos, destPos],
+        strokeColor: "#03c75a",
+        strokeWeight: 4,
+        strokeOpacity: 0.9
+      });
+
+      const bounds = new naver.maps.LatLngBounds(originPos, destPos);
+      naverMap.fitBounds(bounds, { top: 48, right: 48, bottom: 48, left: 48 });
+    }
+
+    function normalize(str) {
+      return (str || "").replace(/\s+/g, "").toLowerCase();
+    }
+
+    function findHospitals(query) {
+      const q = normalize(query);
+      if (!q) return [];
+      return HOSPITAL_DB.filter(
+        (h) => normalize(h.name).includes(q) || normalize(h.address).includes(q)
+      );
+    }
+
+    function matchRule(text) {
+      const n = normalize(text);
+      for (const rule of FEE_RULES) {
+        if (rule.keys.some((k) => n.includes(normalize(k)))) return rule;
+      }
+      return null;
+    }
+
+    function renderCandidates(list, selectedName) {
+      const box = document.getElementById("candidateBox");
+      box.innerHTML = "";
+      if (list.length <= 1) return;
+
+      list.forEach((h) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cand-btn";
+        btn.textContent = h.name + (h.name === selectedName ? " ✓" : "");
+        btn.onclick = () => applyResult(h, "내장 병원 사전(다중 후보 선택)");
+        box.appendChild(btn);
+      });
+    }
+
+    function applyResult(item, sourceLabel) {
+      const rule = matchRule(`${item.address} ${item.name}`);
+      document.getElementById("placeLabel").textContent = item.name;
+      document.getElementById("addressText").textContent = `주소: ${item.address}`;
+      document.getElementById("matchSource").textContent = `매칭 방식: ${sourceLabel}`;
+
+      if (rule) {
+        document.getElementById("feeText").textContent = rule.fee;
+        document.getElementById("matchedRule").textContent = `적용 구간: ${rule.label}`;
+      } else {
+        document.getElementById("feeText").textContent = "별도 확인";
+        document.getElementById("matchedRule").textContent = "등록된 권역 규칙에 없는 위치입니다.";
+      }
+
+      if (typeof item.lat === "number" && typeof item.lng === "number") {
+        drawNaverRoute(item);
+      }
+
+      const goal = encodeURIComponent(item.name);
+      document.getElementById("naverLink").href = `https://map.naver.com/p/search/${goal}`;
+    }
