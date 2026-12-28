@@ -335,7 +335,7 @@
 
         isDbLoaded = true;
         statusEl.textContent =
-          `기준지: 인천광역시 계양구 아나지로552 · GitHub 병원 DB ${hospitalDb.length.toLocaleString()}건 로드 완료`;
+          `인천광역시 계양구 아나지로552 , 병원 ${hospitalDb.length.toLocaleString()}건 로드 완료`;
       } catch (err) {
         console.error("병원 JSON 로드 실패:", err);
         isDbLoaded = false;
