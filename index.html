@@ -177,11 +177,13 @@
   <script>
     const NCP_KEY_ID = "l6sqku8qgj";
 
-    const GITHUB_USER = "43483740";
-    const GITHUB_REPO = "SHILLAKWON";
-    const GITHUB_BRANCH = "main";
-    const JSON_PATH = "hospitals_transfer.json";
-    const HOSPITAL_JSON_URL = `https://raw.githubusercontent.com/43483740/SHILLAKWON/refs/heads/main/hospitals_transfer.json`;
+    const HOSPITAL_JSON_URLS = [
+      "https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/hospitals_transfer.json",
+      "https://raw.githubusercontent.com/43483740/SHILLAKWON/refs/heads/main/hospitals_transfer.json"
+    ];
+
+    const CACHE_KEY = "shillakwon_hospitals_v1";
+    const CACHE_TTL_MS = 1000 * 60 * 60 * 24; // 24시간
 
     const ORIGIN = {
       name: "인천 쉴낙원 장례식장",
@@ -236,10 +238,7 @@
         return;
       }
       const center = new naver.maps.LatLng(ORIGIN.lat, ORIGIN.lng);
-      naverMap = new naver.maps.Map("naverMap", {
-        center,
-        zoom: 14
-      });
+      naverMap = new naver.maps.Map("naverMap", { center, zoom: 14 });
       originMarker = new naver.maps.Marker({
         position: center,
         map: naverMap,
@@ -291,6 +290,14 @@
       return (str || "").replace(/\s+/g, "").toLowerCase();
     }
 
+    function escapeAttr(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
     function pickField(obj, keys) {
       for (const k of keys) {
         if (obj && obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
@@ -306,9 +313,283 @@
       return Number.isFinite(n) ? n : null;
     }
 
+    function detectSido(text) {
+      const n = normalize(text);
+      if (n.includes("서울특별시") || n.startsWith("서울") || n.includes("서울시")) return "서울";
+      if (n.includes("인천광역시") || n.startsWith("인천") || n.includes("인천시")) return "인천";
+      if (n.includes("경기도") || n.startsWith("경기")) return "경기";
+      return "";
+    }
+
+    function matchRule(item) {
+      const region = item.region || "";
+      const address = item.address || "";
+      const name = item.name || "";
+
+      const addrSource = `${region} ${address}`.trim();
+      const sido = detectSido(addrSource) || detectSido(name);
+      const addrNorm = normalize(addrSource);
+
+      if (sido === "서울") {
+        if (["강서구", "양천구", "구로구", "영등포구"].some((k) => addrNorm.includes(k))) {
+          return { label: "서울 강서·양천·구로·영등포구", fee: "8만원" };
+        }
+        if (["도봉구", "노원구", "중랑구", "강동구", "송파구"].some((k) => addrNorm.includes(k))) {
+          return { label: "서울 도봉·노원·중랑·강동·송파구", fee: "13만원" };
+        }
+        return { label: "서울 그 외 나머지 구", fee: "10만원" };
+      }
+
+      if (sido === "인천") {
+        if (addrNorm.includes("강화")) return { label: "강화", fee: "13만원" };
+        if (addrNorm.includes("영종") || addrNorm.includes("운서")) return { label: "영종", fee: "8만원" };
+        if (addrNorm.includes("검단")) return { label: "인천 검단구", fee: "3만원" };
+        if (addrNorm.includes("송도") || addrNorm.includes("연수구")) return { label: "인천 연수구(송도)", fee: "3만원" };
+        if (addrNorm.includes("논현동") || addrNorm.includes("논현")) return { label: "인천 남동구 논현동", fee: "3만원" };
+        return { label: "인천 (기본)", fee: "0원" };
+      }
+
+      if (sido === "경기") {
+        for (const rule of GYEONGGI_RULES) {
+          if (rule.keys.some((k) => addrNorm.includes(normalize(k)))) return rule;
+        }
+        return null;
+      }
+
+      const fallbackNorm = normalize(`${addrSource} ${name}`);
+      for (const rule of GYEONGGI_RULES) {
+        if (rule.keys.some((k) => fallbackNorm.includes(normalize(k)))) return rule;
+      }
+      return null;
+    }
+
+    // 로드 시 1회만 정규화·권역·정렬 등급(tier) 계산하여 캐싱
     function normalizeHospital(raw) {
       const name = pickField(raw, ["name", "hospital_name", "기관명", "요양기관명", "title"]);
       const region = pickField(raw, ["region", "sido", "시도", "지역"]);
       const address =
         pickField(raw, ["address", "road_address", "도로명주소", "지번주소", "addr"]) || region;
-      const lat = parseCoord(raw.lat
+      const lat = parseCoord(raw.lat ?? raw.y ?? raw.latitude);
+      const lng = parseCoord(raw.lng ?? raw.x ?? raw.longitude);
+
+      const addrSource = `${region} ${address}`.trim();
+      const sido = detectSido(addrSource) || detectSido(name);
+      const rule = matchRule({ name, region, address });
+      const isCapital = sido === "서울" || sido === "인천" || sido === "경기";
+
+      return {
+        name,
+        address,
+        region,
+        lat,
+        lng,
+        nameNorm: normalize(name),
+        addrNorm: normalize(address),
+        rule,
+        // 0: 권역 표기되는 수도권 병원, 1: 수도권(권역 미표기), 2: 그 외 지역
+        tier: isCapital && rule ? 0 : isCapital ? 1 : 2
+      };
+    }
+
+    function applyRows(rows) {
+      hospitalDb = rows.map(normalizeHospital).filter((h) => h.name || h.address);
+      isDbLoaded = true;
+      document.getElementById("dataStatus").textContent =
+        `인천광역시 계양구 아나지로552 , 병원 ${hospitalDb.length.toLocaleString()}건 로드 완료`;
+    }
+
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.rows)) return null;
+        if (Date.now() - parsed.savedAt > CACHE_TTL_MS) return null;
+        return parsed.rows;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeCache(rows) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), rows }));
+      } catch {
+        // 용량 초과 등은 조용히 무시
+      }
+    }
+
+    async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadHospitalJson() {
+      // 1) 로컬 캐시가 있으면 즉시 렌더링
+      const cachedRows = readCache();
+      if (cachedRows) {
+        applyRows(cachedRows);
+        return;
+      }
+
+      const statusEl = document.getElementById("dataStatus");
+      let lastErr = null;
+
+      // 2) CDN 우선 -> 실패 시 GitHub Raw 폴백
+      for (const url of HOSPITAL_JSON_URLS) {
+        try {
+          const payload = await fetchJsonWithTimeout(url, 10000);
+          const rows = Array.isArray(payload)
+            ? payload
+            : (payload.items ?? payload.data ?? payload.hospitals ?? []);
+
+          applyRows(rows);
+          writeCache(rows);
+          return;
+        } catch (err) {
+          lastErr = err;
+          console.warn("병원 JSON 로드 재시도:", url, err);
+        }
+      }
+
+      console.error("병원 JSON 로드 실패:", lastErr);
+      isDbLoaded = false;
+      statusEl.textContent =
+        "기준지: 인천광역시 계양구 아나지로552 · 병원 목록 지연 (지역명 검색은 바로 가능)";
+    }
+
+    function findHospitals(query) {
+      const q = normalize(query);
+      if (!q || !hospitalDb.length) return [];
+
+      const hits = [];
+      for (let i = 0; i < hospitalDb.length; i++) {
+        const h = hospitalDb[i];
+        const inName = h.nameNorm.includes(q);
+        if (inName || h.addrNorm.includes(q)) {
+          const matchRank = h.nameNorm === q ? 0 : inName ? 1 : 2;
+          hits.push({ h, matchRank });
+        }
+      }
+
+      hits.sort((a, b) => {
+        if (a.h.tier !== b.h.tier) return a.h.tier - b.h.tier;
+        if (a.matchRank !== b.matchRank) return a.matchRank - b.matchRank;
+        return a.h.name.localeCompare(b.h.name, "ko");
+      });
+
+      return hits.map((entry) => entry.h);
+    }
+
+    function updateSuggestions(query) {
+      const dl = document.getElementById("hospitalSuggest");
+      const q = normalize(query);
+      if (!q || !hospitalDb.length) {
+        dl.innerHTML = "";
+        return;
+      }
+
+      const matches = findHospitals(query).slice(0, 30);
+      dl.innerHTML = matches
+        .map((h) => {
+          const tag = h.rule ? `[${h.rule.label}] ` : "";
+          return `<option value="${escapeAttr(h.name)}">${escapeAttr(tag + h.address)}</option>`;
+        })
+        .join("");
+    }
+
+    function getItemKey(h) {
+      return `${h.name}||${h.address}`;
+    }
+
+    function renderCandidates(list, selectedKey) {
+      const box = document.getElementById("candidateBox");
+      box.innerHTML = "";
+      if (list.length <= 1) return;
+
+      list.slice(0, 12).forEach((h) => {
+        const key = getItemKey(h);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cand-btn";
+        const shortAddr = h.address.split(" ").slice(0, 3).join(" ");
+        const zoneTag = h.rule ? `[${h.rule.label}] ` : "";
+        btn.textContent = `${zoneTag}${h.name} (${shortAddr})` + (key === selectedKey ? " ✓" : "");
+        btn.onclick = () => applyResult(h);
+        box.appendChild(btn);
+      });
+    }
+
+    function applyResult(item) {
+      const rule = item.rule !== undefined ? item.rule : matchRule(item);
+      document.getElementById("placeLabel").textContent = item.name || "-";
+      document.getElementById("addressText").textContent = `주소: ${item.address || "주소 미확인"}`;
+
+      if (rule) {
+        document.getElementById("feeText").textContent = rule.fee;
+        document.getElementById("matchedRule").textContent = `적용 구간: ${rule.label}`;
+      } else {
+        document.getElementById("feeText").textContent = "별도 확인";
+        document.getElementById("matchedRule").textContent = "등록된 권역 규칙에 없는 위치입니다.";
+      }
+
+      if (typeof item.lat === "number" && typeof item.lng === "number") {
+        drawNaverRoute(item);
+      } else {
+        clearNaverRoute();
+      }
+
+      const goal = encodeURIComponent((item.name || "").trim());
+      document.getElementById("naverLink").href = `https://map.naver.com/p/search/${goal}`;
+    }
+
+    function runSearch(overrideQuery) {
+      const raw = (overrideQuery ?? document.getElementById("queryInput").value).trim();
+      if (!raw) return;
+
+      const hits = findHospitals(raw);
+      if (hits.length > 0) {
+        renderCandidates(hits, getItemKey(hits[0]));
+        applyResult(hits[0]);
+        return;
+      }
+
+      renderCandidates([], "");
+      applyResult({
+        name: raw,
+        address: isDbLoaded
+          ? `${raw} (JSON 미등록 — 지역명 기준 판정)`
+          : `${raw} (JSON 미로드 — 지역명 기준 판정)`
+      });
+    }
+
+    let suggestTimer = null;
+    const queryInput = document.getElementById("queryInput");
+    queryInput.addEventListener("input", (e) => {
+      const val = e.target.value;
+      clearTimeout(suggestTimer);
+      suggestTimer = setTimeout(() => updateSuggestions(val), 120);
+    });
+    queryInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runSearch();
+    });
+    document.getElementById("searchBtn").onclick = () => runSearch();
+
+    loadHospitalJson();
+
+    const sdk = document.createElement("script");
+    sdk.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(NCP_KEY_ID)}`;
+    sdk.async = true;
+    sdk.onload = initNaverMap;
+    sdk.onerror = () => showMapAlert("네이버 지도 SDK 네트워크 로드에 실패했습니다.");
+    document.body.appendChild(sdk);
+  </script>
+</body>
+</html>
