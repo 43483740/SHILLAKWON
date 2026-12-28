@@ -160,7 +160,6 @@
         <hr class="divider" />
         <div><strong>검색 대상:</strong> <span id="placeLabel">-</span></div>
         <div class="meta" id="addressText">주소 미확인</div>
-        <div class="meta" id="matchSource">매칭 방식: 대기 중</div>
         <div class="candidates" id="candidateBox"></div>
         <div class="actions">
           <a id="naverLink" target="_blank" rel="noopener"><button type="button">네이버 길찾기</button></a>
@@ -452,7 +451,6 @@
       const rule = matchRule(item);
       document.getElementById("placeLabel").textContent = item.name || "-";
       document.getElementById("addressText").textContent = `주소: ${item.address || "주소 미확인"}`;
-      document.getElementById("matchSource").textContent = `매칭 방식: ${sourceLabel}`;
 
       if (rule) {
         document.getElementById("feeText").textContent = rule.fee;
