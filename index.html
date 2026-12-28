@@ -468,7 +468,7 @@
         clearNaverRoute();
       }
 
-      const goal = encodeURIComponent(`${item.name} ${item.address}`.trim());
+      const goal = encodeURIComponent((item.name || "").trim());
       document.getElementById("naverLink").href = `https://map.naver.com/p/search/${goal}`;
     }
 
