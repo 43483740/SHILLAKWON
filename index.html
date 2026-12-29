@@ -9,17 +9,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-  --bg: #ffffff;
-  --surface: #f8f9fa;
-  --border: #dadce0;
-  --text: #202124;
-  --muted: #5f6368;
-  --accent: #A28A3D;
-  --brand-brown: #5b4638;
-  --brand-gold: #a68b3e;
-  --warn-bg: #fef7e0;
-  --warn-border: #f9ab00;
-}
+      --bg: #ffffff;
+      --surface: #f8f9fa;
+      --border: #dadce0;
+      --text: #202124;
+      --muted: #5f6368;
+      --accent: #A28A3D;
+      --brand-brown: #5b4638;
+      --brand-gold: #a68b3e;
+      --warn-bg: #fef7e0;
+      --warn-border: #f9ab00;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -34,44 +34,44 @@
       padding: 32px 20px 64px;
     }
     h1 {
-  margin: 0 0 6px;
-  font-size: 24px;
-  line-height: 1.2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
+      margin: 0 0 6px;
+      font-size: 24px;
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
 
-.title-logo {
-  height: 34px;
-  width: auto;
-  display: block;
-}
+    .title-logo {
+      height: 34px;
+      width: auto;
+      display: block;
+    }
 
-@font-face {
-  font-family: "HYUlleungdoBWeb";
-  src: url("https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/HYUlleungdoBWeb.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
+    @font-face {
+      font-family: "HYUlleungdoBWeb";
+      src: url("https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/HYUlleungdoBWeb.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
 
-.brand-title {
-  font-family: "HYUlleungdoBWeb", "HY울릉도B", "Noto Sans KR", sans-serif;
-  color: var(--brand-brown, #5b4638);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  font-synthesis-weight: none;
-}
+    .brand-title {
+      font-family: "HYUlleungdoBWeb", "HY울릉도B", "Noto Sans KR", sans-serif;
+      color: var(--brand-brown, #5b4638);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      font-synthesis-weight: none;
+    }
 
-.title-suffix {
-  font-size: 22px; /* 21px~23px 사이로 조절 */
-  font-weight: 600;
-  color: var(--text);
-}
+    .title-suffix {
+      font-size: 22px; /* 21px~23px 사이로 조절 */
+      font-weight: 600;
+      color: var(--text);
+    }
     .sub {
       margin: 0 0 22px;
       text-align: center;
@@ -87,14 +87,23 @@
     input[type="text"] {
       flex: 1;
       padding: 12px 18px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--accent);
       border-radius: 24px;
       font-size: 15px;
       outline: none;
     }
     input[type="text"]:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(162, 138, 61, 0.18);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(162, 138, 61, 0.18);
+    }
+    button {
+      padding: 11px 18px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
     }
     button.primary {
       background: #5b4638;
@@ -624,3 +633,4 @@
   </script>
 </body>
 </html>
+```[cite: 1]
