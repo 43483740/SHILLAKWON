@@ -201,10 +201,9 @@
       <input
         id="queryInput"
         type="text"
-        list="hospitalSuggest"
-        placeholder="병원·요양병원 또는 지역명 입력 (예: 한림병원, 길병원, 일산)"
+        list="off"
+        placeholder="병원·요양병원 또는 지역명 입력"
       />
-      <datalist id="hospitalSuggest"></datalist>
       <button class="primary" id="searchBtn" type="button">조회</button>
     </div>
 
@@ -618,11 +617,6 @@
 
     let suggestTimer = null;
     const queryInput = document.getElementById("queryInput");
-    queryInput.addEventListener("input", (e) => {
-      const val = e.target.value;
-      clearTimeout(suggestTimer);
-      suggestTimer = setTimeout(() => updateSuggestions(val), 120);
-    });
     queryInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") runSearch();
     });
