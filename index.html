@@ -53,27 +53,17 @@
       display: block;
     }
 
-    @font-face {
-      font-family: "HYUlleungdoBWeb";
-      src: url("https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/HYUlleungdoBWeb.woff2") format("woff2");
-      font-weight: 700;
-      font-style: normal;
-      font-display: swap;
-    }
-
-    .brand-title {
-      font-family: "HYUlleungdoBWeb", "HY울릉도B", "Noto Sans KR", sans-serif;
-      color: var(--brand-brown, #5b4638);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
-      font-synthesis-weight: none;
+    .title-img {
+      height: 30px; /* 로고(34px)·텍스트(22px)와 맞춰 필요시 26px~34px로 미세 조정 */
+      width: auto;
+      display: block;
     }
 
     .title-suffix {
-      font-size: 22px; /* 21px~23px 사이로 조절 */
+      font-size: 22px;
       font-weight: 600;
       color: var(--text);
+      line-height: 1;
     }
     .sub {
       margin: 0 0 22px;
@@ -202,7 +192,11 @@
         src="icon.png"
         alt="icon"
       />
-      <span class="brand-title">인천 쉴낙원 장례식장</span>
+      <img
+        class="title-img"
+        src="./title.png"
+        alt="인천 쉴낙원 장례식장"
+      />
       <span class="title-suffix">이송비 조회</span>
     </h1>
     <p class="sub" id="dataStatus">인천광역시 계양구 아나지로552 · 병원 로딩 중...</p>
