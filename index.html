@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>인천 쉴낙원 장례식장 이송비 조회 (네이버 지도)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #ffffff;
@@ -12,6 +15,8 @@
       --text: #202124;
       --muted: #5f6368;
       --accent: #03c75a;
+      --brand-brown: #5b4638;
+      --brand-gold: #a68b3e;
       --warn-bg: #fef7e0;
       --warn-border: #f9ab00;
     }
@@ -31,7 +36,28 @@
     h1 {
       margin: 0 0 6px;
       font-size: 24px;
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-weight: 700;
+    }
+    .title-logo {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-title {
+      font-family: "Noto Serif KR", "Batang", "Nanum Myeongjo", serif;
+      color: var(--brand-brown);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .title-suffix {
+      color: var(--text);
+      font-weight: 700;
     }
     .sub {
       margin: 0 0 22px;
@@ -138,7 +164,15 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>인천 쉴낙원 장례식장 이송비 조회</h1>
+    <h1>
+      <img
+        class="title-logo"
+        src="https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/%EC%89%AC%EB%82%99%EC%9B%90%20%EB%A1%9C%EA%B3%A0%202-1.png"
+        alt="쉴낙원 로고"
+      />
+      <span class="brand-title">인천 쉴낙원 장례식장</span>
+      <span class="title-suffix">이송비 조회</span>
+    </h1>
     <p class="sub" id="dataStatus">인천광역시 계양구 아나지로552 · 병원 로딩 중...</p>
 
     <div class="search-box">
@@ -363,7 +397,6 @@
       return null;
     }
 
-    // 로드 시 1회만 정규화·권역·정렬 등급(tier) 계산하여 캐싱
     function normalizeHospital(raw) {
       const name = pickField(raw, ["name", "hospital_name", "기관명", "요양기관명", "title"]);
       const region = pickField(raw, ["region", "sido", "시도", "지역"]);
@@ -386,7 +419,6 @@
         nameNorm: normalize(name),
         addrNorm: normalize(address),
         rule,
-        // 0: 권역 표기되는 수도권 병원, 1: 수도권(권역 미표기), 2: 그 외 지역
         tier: isCapital && rule ? 0 : isCapital ? 1 : 2
       };
     }
@@ -414,9 +446,7 @@
     function writeCache(rows) {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), rows }));
-      } catch {
-        // 용량 초과 등은 조용히 무시
-      }
+      } catch {}
     }
 
     async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
@@ -587,4 +617,6 @@
   </script>
 </body>
 </html>
-```[cite: 5]
+```[cite: 5, 6]
+
+*(참고: 로고 이미지가 GitHub 저장소 루트에 같은 이름으로 올라가 있지 않다면 `src`에 `onerror`로 숨김 처리하거나 로컬 상대 경로로 맞춰 주시면 깨짐이 없습니다.)*
