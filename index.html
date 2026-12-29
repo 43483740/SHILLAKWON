@@ -50,12 +50,21 @@
   display: block;
 }
 
+@font-face {
+  font-family: "HYUlleungdoBWeb";
+  src: url("https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/HYUlleungdoBWeb.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 .brand-title {
-  font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #5b4638;
-  font-weight: 1000;
-  font-size: 24px;
+  font-family: "HYUlleungdoBWeb", "HY울릉도B", "Noto Sans KR", sans-serif;
+  color: var(--brand-brown, #5b4638);
+  font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-synthesis-weight: none;
 }
 
 .title-suffix {
