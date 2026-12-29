@@ -34,32 +34,35 @@
       padding: 32px 20px 64px;
     }
     h1 {
-      margin: 0 0 6px;
-      font-size: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-weight: 700;
-    }
-    .title-logo {
-      height: 36px;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .brand-title {
-    font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
-    color: #5b4638;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    font-synthesis-weight: none;
-    }
-    .title-suffix {
-      color: var(--text);
-      font-weight: 700;
-    }
+  margin: 0 0 6px;
+  font-size: 24px;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.title-logo {
+  height: 34px;
+  width: auto;
+  display: block;
+}
+
+.brand-title {
+  font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #5b4638;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  position: relative;
+  top: 1px; /* 필요 시 -2px ~ 2px 사이로 미세 조정 */
+}
+
+.title-suffix {
+  line-height: 1.2;
+}
     .sub {
       margin: 0 0 22px;
       text-align: center;
