@@ -9,17 +9,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #f8f9fa;
-      --border: #dadce0;
-      --text: #202124;
-      --muted: #5f6368;
-      --accent: #03c75a;
-      --brand-brown: #5b4638;
-      --brand-gold: #a68b3e;
-      --warn-bg: #fef7e0;
-      --warn-border: #f9ab00;
-    }
+  --bg: #ffffff;
+  --surface: #f8f9fa;
+  --border: #dadce0;
+  --text: #202124;
+  --muted: #5f6368;
+  --accent: #A28A3D;
+  --brand-brown: #5b4638;
+  --brand-gold: #a68b3e;
+  --warn-bg: #fef7e0;
+  --warn-border: #f9ab00;
+}
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -92,15 +92,9 @@
       font-size: 15px;
       outline: none;
     }
-    input[type="text"]:focus { border-color: var(--accent); }
-    button {
-      padding: 11px 18px;
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      background: var(--surface);
-      color: var(--text);
-      font-size: 14px;
-      cursor: pointer;
+    input[type="text"]:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(162, 138, 61, 0.18);
     }
     button.primary {
       background: #5b4638;
