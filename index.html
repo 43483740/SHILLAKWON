@@ -432,7 +432,6 @@
     }
 
     async function loadHospitalJson() {
-      // 1) 로컬 캐시가 있으면 즉시 렌더링
       const cachedRows = readCache();
       if (cachedRows) {
         applyRows(cachedRows);
@@ -442,7 +441,6 @@
       const statusEl = document.getElementById("dataStatus");
       let lastErr = null;
 
-      // 2) CDN 우선 -> 실패 시 GitHub Raw 폴백
       for (const url of HOSPITAL_JSON_URLS) {
         try {
           const payload = await fetchJsonWithTimeout(url, 10000);
@@ -498,10 +496,7 @@
 
       const matches = findHospitals(query).slice(0, 30);
       dl.innerHTML = matches
-        .map((h) => {
-          const tag = h.rule ? `[${h.rule.label}] ` : "";
-          return `<option value="${escapeAttr(h.name)}">${escapeAttr(tag + h.address)}</option>`;
-        })
+        .map((h) => `<option value="${escapeAttr(h.name)}">${escapeAttr(h.address)}</option>`)
         .join("");
     }
 
@@ -520,8 +515,7 @@
         btn.type = "button";
         btn.className = "cand-btn";
         const shortAddr = h.address.split(" ").slice(0, 3).join(" ");
-        const zoneTag = h.rule ? `[${h.rule.label}] ` : "";
-        btn.textContent = `${zoneTag}${h.name} (${shortAddr})` + (key === selectedKey ? " ✓" : "");
+        btn.textContent = `${h.name} (${shortAddr})` + (key === selectedKey ? " ✓" : "");
         btn.onclick = () => applyResult(h);
         box.appendChild(btn);
       });
@@ -593,3 +587,4 @@
   </script>
 </body>
 </html>
+```[cite: 5]
