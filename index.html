@@ -91,86 +91,6 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(162, 138, 61, 0.18);
     }
-    .suggest-list {
-      display: none;
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      right: 76px;
-      max-height: 340px;
-      overflow-y: auto;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
-      z-index: 1000;
-    }
-    .suggest-list.open {
-      display: block;
-    }
-    .suggest-item {
-      width: 100%;
-      border: 0;
-      border-radius: 10px;
-      padding: 9px 12px;
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      text-align: left;
-      color: #ffffff;
-      background: var(--cat-default);
-      cursor: pointer;
-      font-size: 13px;
-      transition: filter 0.12s ease, transform 0.12s ease;
-    }
-    .suggest-item:last-child {
-      margin-bottom: 0;
-    }
-    .suggest-item[data-category="hospital"] {
-      background: var(--cat-hospital);
-    }
-    .suggest-item[data-category="nursing"] {
-      background: var(--cat-nursing);
-    }
-    .suggest-item[data-category="funeral"] {
-      background: var(--cat-funeral);
-    }
-    .suggest-item:hover,
-    .suggest-item.active {
-      filter: brightness(0.92);
-      outline: 2px solid rgba(32, 33, 36, 0.25);
-    }
-    .suggest-main {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .suggest-name {
-      font-weight: 700;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .suggest-addr {
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.92);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .suggest-badge {
-      flex-shrink: 0;
-      font-size: 11px;
-      font-weight: 700;
-      color: #ffffff;
-      background: rgba(0, 0, 0, 0.18);
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
     button {
       padding: 11px 18px;
       border: 1px solid var(--border);
@@ -200,7 +120,6 @@
     }
     @media (max-width: 820px) {
       .grid { grid-template-columns: 1fr; }
-      .suggest-list { right: 0; }
     }
     .card {
       border: 1px solid var(--border);
@@ -234,13 +153,35 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-top: 8px;
+      margin-top: 10px;
     }
     .cand-btn {
       font-size: 12px;
-      padding: 5px 10px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border: 0;
       border-radius: 8px;
       text-align: left;
+      color: #ffffff;
+      background: var(--cat-default);
+      transition: filter 0.12s ease, transform 0.12s ease;
+    }
+    .cand-btn[data-category="hospital"] {
+      background: var(--cat-hospital);
+    }
+    .cand-btn[data-category="nursing"] {
+      background: var(--cat-nursing);
+    }
+    .cand-btn[data-category="funeral"] {
+      background: var(--cat-funeral);
+    }
+    .cand-btn:hover {
+      filter: brightness(0.92);
+    }
+    .cand-btn.selected {
+      outline: 2px solid #202124;
+      outline-offset: 1px;
+      filter: brightness(0.88);
     }
     #naverMap {
       width: 100%;
@@ -284,7 +225,6 @@
         placeholder="병원·요양병원·요양원·장례식장 또는 지역명 입력"
       />
       <button class="primary" id="searchBtn" type="button">조회</button>
-      <div class="suggest-list" id="suggestList" role="listbox" aria-label="연관 검색어"></div>
     </div>
 
     <div class="grid">
@@ -343,8 +283,6 @@
 
     let hospitalDb = [];
     let isDbLoaded = false;
-    let currentSuggestions = [];
-    let activeSuggestIdx = -1;
 
     let naverMap = null;
     let originMarker = null;
@@ -621,99 +559,6 @@
       return hits.map((entry) => entry.h);
     }
 
-    function closeSuggestions() {
-      const listEl = document.getElementById("suggestList");
-      listEl.classList.remove("open");
-      listEl.innerHTML = "";
-      currentSuggestions = [];
-      activeSuggestIdx = -1;
-    }
-
-    function selectSuggestion(item) {
-      const inputEl = document.getElementById("queryInput");
-      inputEl.value = item.name || item.address || "";
-      closeSuggestions();
-
-      const sameQueryHits = findHospitals(inputEl.value);
-      if (sameQueryHits.length > 0) {
-        renderCandidates(sameQueryHits, getItemKey(item));
-      } else {
-        renderCandidates([], "");
-      }
-      applyResult(item);
-    }
-
-    function updateActiveSuggestion() {
-      const items = document.querySelectorAll("#suggestList .suggest-item");
-      items.forEach((el, idx) => {
-        el.classList.toggle("active", idx === activeSuggestIdx);
-        if (idx === activeSuggestIdx) {
-          el.scrollIntoView({ block: "nearest" });
-        }
-      });
-    }
-
-    function updateSuggestions(query) {
-      const listEl = document.getElementById("suggestList");
-      const q = normalize(query);
-      if (!q || !hospitalDb.length) {
-        closeSuggestions();
-        return;
-      }
-
-      const matches = findHospitals(query).slice(0, 20);
-      if (!matches.length) {
-        closeSuggestions();
-        return;
-      }
-
-      currentSuggestions = matches;
-      activeSuggestIdx = -1;
-      listEl.innerHTML = "";
-
-      matches.forEach((h, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "suggest-item";
-        btn.setAttribute("role", "option");
-        btn.dataset.category = h.category;
-
-        const main = document.createElement("span");
-        main.className = "suggest-main";
-
-        const nameEl = document.createElement("span");
-        nameEl.className = "suggest-name";
-        nameEl.textContent = h.name || "-";
-
-        const addrEl = document.createElement("span");
-        addrEl.className = "suggest-addr";
-        addrEl.textContent = h.address || "주소 미확인";
-
-        main.appendChild(nameEl);
-        main.appendChild(addrEl);
-
-        const badge = document.createElement("span");
-        badge.className = "suggest-badge";
-        badge.textContent = h.categoryLabel;
-
-        btn.appendChild(main);
-        btn.appendChild(badge);
-
-        btn.addEventListener("mousedown", (e) => {
-          e.preventDefault();
-          selectSuggestion(h);
-        });
-        btn.addEventListener("mouseenter", () => {
-          activeSuggestIdx = idx;
-          updateActiveSuggestion();
-        });
-
-        listEl.appendChild(btn);
-      });
-
-      listEl.classList.add("open");
-    }
-
     function getItemKey(h) {
       return `${h.name}||${h.address}`;
     }
@@ -721,15 +566,16 @@
     function renderCandidates(list, selectedKey) {
       const box = document.getElementById("candidateBox");
       box.innerHTML = "";
-      if (list.length <= 1) return;
+      if (!list || list.length <= 1) return;
 
       list.slice(0, 12).forEach((h) => {
         const key = getItemKey(h);
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "cand-btn";
+        btn.className = "cand-btn" + (key === selectedKey ? " selected" : "");
+        btn.dataset.category = h.category;
         const shortAddr = h.address.split(" ").slice(0, 3).join(" ");
-        btn.textContent = `${h.name} (${shortAddr})` + (key === selectedKey ? " ✓" : "");
+        btn.textContent = `[${h.categoryLabel}] ${h.name} (${shortAddr})` + (key === selectedKey ? " ✓" : "");
         btn.onclick = () => {
           renderCandidates(list, key);
           applyResult(h);
@@ -765,8 +611,6 @@
       const raw = (overrideQuery ?? document.getElementById("queryInput").value).trim();
       if (!raw) return;
 
-      closeSuggestions();
-
       const hits = findHospitals(raw);
       if (hits.length > 0) {
         renderCandidates(hits, getItemKey(hits[0]));
@@ -783,44 +627,12 @@
       });
     }
 
-    let suggestTimer = null;
     const queryInput = document.getElementById("queryInput");
 
-    queryInput.addEventListener("input", () => {
-      clearTimeout(suggestTimer);
-      suggestTimer = setTimeout(() => updateSuggestions(queryInput.value), 100);
-    });
-
-    queryInput.addEventListener("focus", () => {
-      if (queryInput.value.trim()) updateSuggestions(queryInput.value);
-    });
-
     queryInput.addEventListener("keydown", (e) => {
-      const listOpen = document.getElementById("suggestList").classList.contains("open");
-      if (e.key === "ArrowDown" && listOpen && currentSuggestions.length) {
+      if (e.key === "Enter") {
         e.preventDefault();
-        activeSuggestIdx = (activeSuggestIdx + 1) % currentSuggestions.length;
-        updateActiveSuggestion();
-      } else if (e.key === "ArrowUp" && listOpen && currentSuggestions.length) {
-        e.preventDefault();
-        activeSuggestIdx =
-          activeSuggestIdx <= 0 ? currentSuggestions.length - 1 : activeSuggestIdx - 1;
-        updateActiveSuggestion();
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (listOpen && activeSuggestIdx >= 0 && currentSuggestions[activeSuggestIdx]) {
-          selectSuggestion(currentSuggestions[activeSuggestIdx]);
-        } else {
-          runSearch();
-        }
-      } else if (e.key === "Escape") {
-        closeSuggestions();
-      }
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!document.getElementById("searchBox").contains(e.target)) {
-        closeSuggestions();
+        runSearch();
       }
     });
 
