@@ -313,13 +313,12 @@
     const NCP_KEY_ID = "l6sqku8qgj";
 
     const HOSPITAL_JSON_URLS = [
-      "https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/final.json",
+      "./final.json",
       "https://raw.githubusercontent.com/43483740/SHILLAKWON/refs/heads/main/final.json",
-      "./final.json"
+      "https://cdn.jsdelivr.net/gh/43483740/SHILLAKWON@main/final.json"
     ];
 
-    const CACHE_KEY = "shillakwon_final_v1";
-    const CACHE_TTL_MS = 1000 * 60 * 60 * 24; // 24시간
+    const LEGACY_CACHE_KEY = "shillakwon_final_v1";
 
     const ORIGIN = {
       name: "인천 쉴낙원 장례식장",
@@ -543,35 +542,22 @@
 
     function applyRows(rows) {
       hospitalDb = rows.map(normalizeHospital).filter((h) => h.name || h.address);
-      isDbLoaded = true;
+      isDbLoaded = hospitalDb.length > 0;
       document.getElementById("dataStatus").textContent =
         `인천광역시 계양구 아나지로552 · final.json ${hospitalDb.length.toLocaleString()}건 로드 완료`;
     }
 
-    function readCache() {
+    function clearLegacyCache() {
       try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.rows)) return null;
-        if (Date.now() - parsed.savedAt > CACHE_TTL_MS) return null;
-        return parsed.rows;
-      } catch {
-        return null;
-      }
-    }
-
-    function writeCache(rows) {
-      try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), rows }));
+        localStorage.removeItem(LEGACY_CACHE_KEY);
       } catch {}
     }
 
-    async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
+    async function fetchJsonWithTimeout(url, timeoutMs = 30000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await fetch(url, { signal: controller.signal });
+        const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.json();
       } finally {
@@ -580,24 +566,25 @@
     }
 
     async function loadHospitalJson() {
-      const cachedRows = readCache();
-      if (cachedRows) {
-        applyRows(cachedRows);
-        return;
-      }
-
+      clearLegacyCache();
       const statusEl = document.getElementById("dataStatus");
       let lastErr = null;
 
       for (const url of HOSPITAL_JSON_URLS) {
         try {
-          const payload = await fetchJsonWithTimeout(url, 10000);
+          const payload = await fetchJsonWithTimeout(url, 30000);
           const rows = Array.isArray(payload)
             ? payload
-            : (payload.items ?? payload.data ?? payload.hospitals ?? []);
+            : (payload.items ?? payload.data ?? payload.hospitals ?? payload.records ?? payload.rows ?? []);
+
+          if (!Array.isArray(rows) || rows.length === 0) {
+            throw new Error("파싱된 데이터가 0건입니다.");
+          }
 
           applyRows(rows);
-          writeCache(rows);
+          if (hospitalDb.length === 0) {
+            throw new Error("필터 후 유효 데이터가 0건입니다.");
+          }
           return;
         } catch (err) {
           lastErr = err;
@@ -608,7 +595,7 @@
       console.error("final.json 로드 실패:", lastErr);
       isDbLoaded = false;
       statusEl.textContent =
-        "기준지: 인천광역시 계양구 아나지로552 · final.json 지연 (지역명 검색은 바로 가능)";
+        `기준지: 인천광역시 계양구 아나지로552 · final.json 로드 실패 (${lastErr?.message || "오류"})`;
     }
 
     function findHospitals(query) {
