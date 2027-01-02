@@ -26,6 +26,8 @@
       --cat-nursing: #fc9f25;
       --cat-funeral: #a561fe;
       --cat-default: #5f6368;
+      --star-active: #f5b301;
+      --star-inactive: #dadce0;
     }
     * { box-sizing: border-box; }
     body {
@@ -206,6 +208,195 @@
       gap: 8px;
       margin-top: 16px;
     }
+
+    /* 직원 피드백 댓글 섹션 */
+    .feedback-card {
+      margin-top: 24px;
+    }
+    .feedback-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .feedback-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .feedback-summary {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .feedback-summary strong {
+      color: var(--brand-brown);
+    }
+    .feedback-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .feedback-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .star-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .star-btn {
+      padding: 0 2px;
+      border: 0;
+      background: transparent;
+      font-size: 24px;
+      line-height: 1;
+      color: var(--star-inactive);
+      cursor: pointer;
+      transition: transform 0.1s ease, color 0.1s ease;
+    }
+    .star-btn.active {
+      color: var(--star-active);
+    }
+    .star-btn:hover {
+      transform: scale(1.1);
+    }
+    .star-score-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+      min-width: 36px;
+    }
+    .nickname-input {
+      flex: 1;
+      min-width: 160px;
+      max-width: 240px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      outline: none;
+    }
+    .nickname-input:focus,
+    .comment-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(162, 138, 61, 0.15);
+    }
+    .comment-input {
+      width: 100%;
+      min-height: 70px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      background: #fff;
+      outline: none;
+    }
+    .feedback-form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .feedback-msg {
+      font-size: 12px;
+      color: #c5221f;
+    }
+    .feedback-msg.ok {
+      color: #137333;
+    }
+    .comment-list {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .comment-item {
+      padding: 12px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .comment-item:last-child {
+      border-bottom: 0;
+    }
+    .comment-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .comment-author-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .comment-nick {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .comment-stars {
+      font-size: 13px;
+      color: var(--star-active);
+      letter-spacing: 1px;
+    }
+    .comment-date {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .comment-body {
+      font-size: 14px;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .comment-empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .pagination {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .page-btn {
+      padding: 6px 11px;
+      min-width: 34px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+    .page-btn.active {
+      background: var(--brand-brown);
+      border-color: var(--brand-brown);
+      color: #fff;
+      font-weight: 700;
+    }
+    .page-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
   </style>
 </head>
 <body>
@@ -247,10 +438,58 @@
         <div class="alert" id="mapAlert"></div>
       </div>
     </div>
+
+    <section class="card feedback-card" aria-label="직원 피드백">
+      <div class="feedback-header">
+        <h2 class="feedback-title">직원 피드백</h2>
+        <div class="feedback-summary" id="feedbackSummary">등록된 피드백이 없습니다.</div>
+      </div>
+
+      <form class="feedback-form" id="feedbackForm">
+        <div class="feedback-row">
+          <div class="star-picker" id="starPicker" role="radiogroup" aria-label="별점 선택">
+            <button type="button" class="star-btn active" data-value="1" aria-label="1점">★</button>
+            <button type="button" class="star-btn active" data-value="2" aria-label="2점">★</button>
+            <button type="button" class="star-btn active" data-value="3" aria-label="3점">★</button>
+            <button type="button" class="star-btn active" data-value="4" aria-label="4점">★</button>
+            <button type="button" class="star-btn active" data-value="5" aria-label="5점">★</button>
+            <span class="star-score-label" id="starScoreLabel">5 / 5</span>
+          </div>
+          <input
+            type="text"
+            class="nickname-input"
+            id="nickInput"
+            maxlength="20"
+            placeholder="닉네임 (예: 의전팀 홍길동)"
+            autocomplete="off"
+          />
+        </div>
+
+        <textarea
+          class="comment-input"
+          id="commentInput"
+          maxlength="500"
+          placeholder="사용 중 불편한 점, 금액 오류, 개선 의견 등을 자유롭게 남겨주세요."
+        ></textarea>
+
+        <div class="feedback-form-actions">
+          <span class="feedback-msg" id="feedbackMsg"></span>
+          <button type="submit" class="primary">댓글 등록</button>
+        </div>
+      </form>
+
+      <div class="comment-list" id="commentList"></div>
+      <div class="pagination" id="commentPagination"></div>
+    </section>
   </div>
 
   <script>
     const NCP_KEY_ID = "l6sqku8qgj";
+
+    // ▼ 여기만 본인이 배포한 Google Apps Script 웹 앱 URL(/exec)로 교체하세요.
+    const FEEDBACK_API_URL = "여기에_배포한_GAS_웹앱_URL_입력";
+    const FEEDBACK_PAGE_SIZE = 10;
+    const NICK_STORAGE_KEY = "shillakwon_feedback_nick_v1";
 
     const HOSPITAL_JSON_URLS = [
       "./final.json",
@@ -290,6 +529,9 @@
     let destMarker = null;
     let routeLine = null;
     let authFailed = false;
+
+    let feedbackPage = 1;
+    let selectedRating = 5;
 
     window.navermap_authFailure = function () {
       authFailed = true;
@@ -627,6 +869,218 @@
       });
     }
 
+    function formatFeedbackDate(isoStr) {
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return isoStr || "";
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderStarPicker() {
+      const btns = document.querySelectorAll("#starPicker .star-btn");
+      btns.forEach((btn) => {
+        const val = Number(btn.dataset.value);
+        btn.classList.toggle("active", val <= selectedRating);
+      });
+      const label = document.getElementById("starScoreLabel");
+      if (label) label.textContent = `${selectedRating} / 5`;
+    }
+
+    function setFeedbackMessage(text, isOk = false) {
+      const el = document.getElementById("feedbackMsg");
+      if (!el) return;
+      el.textContent = text || "";
+      el.classList.toggle("ok", Boolean(isOk));
+    }
+
+    function renderFeedbackItems(items) {
+      const listEl = document.getElementById("commentList");
+      if (!listEl) return;
+      listEl.innerHTML = "";
+
+      if (!items || !items.length) {
+        const empty = document.createElement("div");
+        empty.className = "comment-empty";
+        empty.textContent = "아직 등록된 피드백이 없습니다. 첫 의견을 남겨주세요.";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      items.forEach((item) => {
+        const row = document.createElement("article");
+        row.className = "comment-item";
+
+        const meta = document.createElement("div");
+        meta.className = "comment-meta";
+
+        const authorWrap = document.createElement("div");
+        authorWrap.className = "comment-author-wrap";
+
+        const nick = document.createElement("span");
+        nick.className = "comment-nick";
+        nick.textContent = item.nickname || "익명";
+
+        const stars = document.createElement("span");
+        stars.className = "comment-stars";
+        const r = Math.min(5, Math.max(1, Number(item.rating) || 5));
+        stars.textContent = "★".repeat(r) + "☆".repeat(5 - r);
+
+        authorWrap.appendChild(nick);
+        authorWrap.appendChild(stars);
+
+        const dateEl = document.createElement("span");
+        dateEl.className = "comment-date";
+        dateEl.textContent = formatFeedbackDate(item.createdAt);
+
+        meta.appendChild(authorWrap);
+        meta.appendChild(dateEl);
+
+        const body = document.createElement("div");
+        body.className = "comment-body";
+        body.textContent = item.content || "";
+
+        row.appendChild(meta);
+        row.appendChild(body);
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderFeedbackPagination(current, totalPages) {
+      const pager = document.getElementById("commentPagination");
+      if (!pager) return;
+      pager.innerHTML = "";
+      if (totalPages <= 1) return;
+
+      const makeBtn = (label, page, disabled = false, active = false) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "page-btn" + (active ? " active" : "");
+        btn.textContent = label;
+        btn.disabled = disabled;
+        btn.onclick = () => loadFeedback(page);
+        return btn;
+      };
+
+      pager.appendChild(makeBtn("이전", current - 1, current <= 1));
+
+      const start = Math.max(1, current - 2);
+      const end = Math.min(totalPages, start + 4);
+      for (let p = start; p <= end; p++) {
+        pager.appendChild(makeBtn(String(p), p, false, p === current));
+      }
+
+      pager.appendChild(makeBtn("다음", current + 1, current >= totalPages));
+    }
+
+    async function loadFeedback(page = 1) {
+      const summaryEl = document.getElementById("feedbackSummary");
+      if (!FEEDBACK_API_URL || FEEDBACK_API_URL.includes("https://script.google.com/macros/s/AKfycbyIbwSKLCQzCXhfQ5t1s-gOO3kVJbuQcnEti8G-qaRxxwvjMO3sJYSWjRX6uEs5txCw/exec")) {
+        if (summaryEl) summaryEl.textContent = "Apps Script URL을 설정해 주세요.";
+        renderFeedbackItems([]);
+        return;
+      }
+
+      try {
+        const url = `${FEEDBACK_API_URL}?page=${encodeURIComponent(page)}&limit=${FEEDBACK_PAGE_SIZE}`;
+        const res = await fetch(url, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "불러오기 실패");
+
+        feedbackPage = data.page || 1;
+        if (summaryEl) {
+          summaryEl.innerHTML = data.total > 0
+            ? `총 <strong>${data.total}</strong>건 · 평균 <strong>${data.avgRating}</strong> / 5.0`
+            : "등록된 피드백이 없습니다.";
+        }
+        renderFeedbackItems(data.items || []);
+        renderFeedbackPagination(feedbackPage, data.totalPages || 1);
+      } catch (err) {
+        console.error("피드백 조회 실패:", err);
+        setFeedbackMessage("피드백을 불러오지 못했습니다. 배포 권한을 확인해 주세요.", false);
+      }
+    }
+
+    function initFeedbackSection() {
+      const nickInput = document.getElementById("nickInput");
+      const commentInput = document.getElementById("commentInput");
+      const form = document.getElementById("feedbackForm");
+      const picker = document.getElementById("starPicker");
+
+      if (nickInput) {
+        try {
+          nickInput.value = localStorage.getItem(NICK_STORAGE_KEY) || "";
+        } catch {}
+      }
+
+      if (picker) {
+        picker.addEventListener("click", (e) => {
+          const btn = e.target.closest(".star-btn");
+          if (!btn) return;
+          selectedRating = Number(btn.dataset.value) || 5;
+          renderStarPicker();
+        });
+      }
+      renderStarPicker();
+
+      if (form) {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          setFeedbackMessage("");
+
+          if (!FEEDBACK_API_URL || FEEDBACK_API_URL.includes("여기에_배포한_GAS_웹앱_URL_입력")) {
+            setFeedbackMessage("Apps Script 웹 앱 URL을 먼저 설정해 주세요.", false);
+            return;
+          }
+
+          const nickname = (nickInput?.value || "").trim();
+          const content = (commentInput?.value || "").trim();
+
+          if (!nickname) {
+            setFeedbackMessage("닉네임을 입력해 주세요.", false);
+            nickInput?.focus();
+            return;
+          }
+          if (!content) {
+            setFeedbackMessage("댓글 내용을 입력해 주세요.", false);
+            commentInput?.focus();
+            return;
+          }
+
+          const submitBtn = form.querySelector('button[type="submit"]');
+          if (submitBtn) submitBtn.disabled = true;
+
+          try {
+            const res = await fetch(FEEDBACK_API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                nickname,
+                rating: selectedRating,
+                content
+              })
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error || "등록 실패");
+
+            try {
+              localStorage.setItem(NICK_STORAGE_KEY, nickname);
+            } catch {}
+
+            if (commentInput) commentInput.value = "";
+            setFeedbackMessage("피드백이 등록되었습니다.", true);
+            await loadFeedback(1);
+          } catch (err) {
+            console.error("피드백 등록 실패:", err);
+            setFeedbackMessage(err.message || "등록 중 오류가 발생했습니다.", false);
+          } finally {
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        });
+      }
+
+      loadFeedback(1);
+    }
+
     const queryInput = document.getElementById("queryInput");
 
     queryInput.addEventListener("keydown", (e) => {
@@ -639,6 +1093,7 @@
     document.getElementById("searchBtn").onclick = () => runSearch();
 
     loadHospitalJson();
+    initFeedbackSection();
 
     const sdk = document.createElement("script");
     sdk.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(NCP_KEY_ID)}`;
