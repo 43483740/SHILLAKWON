@@ -1068,6 +1068,14 @@
             const data = await res.json();
             if (!data.ok) throw new Error(data.error || "등록 실패");
 
+            const createdItem = data.item || {
+              id: String(Date.now()),
+              createdAt: new Date().toISOString(),
+              nickname,
+              rating: selectedRating,
+              content
+            };
+
             try {
               localStorage.removeItem(NICK_STORAGE_KEY);
             } catch {}
@@ -1077,8 +1085,16 @@
             selectedRating = 5;
             renderStarPicker();
             setFeedbackMessage("피드백이 등록되었습니다.", true);
-            await loadFeedback(1);
-            setTimeout(() => { loadFeedback(1); }, 700);
+
+            const currentItems = Array.from(document.querySelectorAll("#commentList .comment-item")).map((el) => ({
+              nickname: el.querySelector(".comment-nick")?.textContent || "익명",
+              rating: (el.querySelector(".comment-stars")?.textContent || "").split("★").length - 1 || 5,
+              createdAt: el.querySelector(".comment-date")?.textContent || "",
+              content: el.querySelector(".comment-body")?.textContent || ""
+            }));
+            renderFeedbackItems([createdItem, ...currentItems].slice(0, FEEDBACK_PAGE_SIZE));
+
+            loadFeedback(1);
           } catch (err) {
             console.error("피드백 등록 실패:", err);
             setFeedbackMessage(err.message || "등록 중 오류가 발생했습니다.", false);
@@ -1122,3 +1138,139 @@
   </script>
 </body>
 </html>
+```[cite: 1, 2]
+
+## 2. `Code.gs` (전체 코드)
+
+```javascript
+const SHEET_NAME = "feedback";
+const CACHE_TTL_SEC = 15;
+
+function getFeedbackSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+    sheet.appendRow(["id", "created_at", "nickname", "rating", "content"]);
+  }
+  return sheet;
+}
+
+function getCacheKey_(page, limit) {
+  return `feedback_v1_${page}_${limit}`;
+}
+
+function clearFeedbackCache_() {
+  const cache = CacheService.getScriptCache();
+  const keys = [];
+  for (let p = 1; p <= 10; p++) {
+    keys.push(getCacheKey_(p, 10));
+  }
+  cache.removeAll(keys);
+}
+
+function jsonResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const page = Math.max(1, Number(e?.parameter?.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(e?.parameter?.limit) || 10));
+  const cache = CacheService.getScriptCache();
+  const cacheKey = getCacheKey_(page, limit);
+
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return ContentService
+      .createTextOutput(cached)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const sheet = getFeedbackSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    return jsonResponse_({
+      ok: true,
+      items: [],
+      total: 0,
+      page: 1,
+      limit,
+      totalPages: 1,
+      avgRating: 0
+    });
+  }
+
+  const values = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  let ratingSum = 0;
+  const rows = [];
+
+  for (let i = values.length - 1; i >= 0; i--) {
+    const [id, createdAt, nickname, rating, content] = values[i];
+    const numRating = Math.min(5, Math.max(1, Number(rating) || 5));
+    ratingSum += numRating;
+    rows.push({
+      id: String(id || ""),
+      createdAt: createdAt instanceof Date ? createdAt.toISOString() : String(createdAt || ""),
+      nickname: String(nickname || "익명"),
+      rating: numRating,
+      content: String(content || "")
+    });
+  }
+
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * limit;
+  const items = rows.slice(start, start + limit);
+  const avgRating = total ? Number((ratingSum / total).toFixed(1)) : 0;
+
+  const payload = JSON.stringify({
+    ok: true,
+    items,
+    total,
+    page: safePage,
+    limit,
+    totalPages,
+    avgRating
+  });
+
+  cache.put(cacheKey, payload, CACHE_TTL_SEC);
+  return ContentService
+    .createTextOutput(payload)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e?.postData?.contents || "{}");
+    const nickname = String(body.nickname || "").trim().slice(0, 20);
+    const content = String(body.content || "").trim().slice(0, 500);
+    const rating = Math.min(5, Math.max(1, Number(body.rating) || 5));
+
+    if (!nickname || !content) {
+      return jsonResponse_({ ok: false, error: "닉네임과 댓글 내용을 입력해 주세요." });
+    }
+
+    const sheet = getFeedbackSheet_();
+    const id = Utilities.getUuid();
+    const now = new Date();
+    sheet.appendRow([id, now, nickname, rating, content]);
+
+    clearFeedbackCache_();
+
+    return jsonResponse_({
+      ok: true,
+      item: {
+        id,
+        createdAt: now.toISOString(),
+        nickname,
+        rating,
+        content
+      }
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: err.message || "등록 실패" });
+  }
+}
