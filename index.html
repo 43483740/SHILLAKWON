@@ -1101,6 +1101,14 @@
     sdk.onload = initNaverMap;
     sdk.onerror = () => showMapAlert("네이버 지도 SDK 네트워크 로드에 실패했습니다.");
     document.body.appendChild(sdk);
+
+    function forceLoadFeedback() {
+      if (typeof loadFeedback === "function") {
+        loadFeedback(1);
+      }
+    }
+    window.addEventListener("DOMContentLoaded", forceLoadFeedback);
+    window.addEventListener("load", () => setTimeout(forceLoadFeedback, 300));
   </script>
 </body>
 </html>
