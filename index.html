@@ -460,7 +460,7 @@
             class="nickname-input"
             id="nickInput"
             maxlength="20"
-            placeholder="닉네임"
+            placeholder="닉네임 (예: 의전팀 홍길동)"
             autocomplete="off"
           />
         </div>
@@ -469,7 +469,7 @@
           class="comment-input"
           id="commentInput"
           maxlength="500"
-          placeholder="여기에 댓글을 적으세요"
+          placeholder="사용 중 불편한 점, 금액 오류, 개선 의견 등을 자유롭게 남겨주세요."
         ></textarea>
 
         <div class="feedback-form-actions">
@@ -1013,7 +1013,8 @@
 
       if (nickInput) {
         try {
-          nickInput.value = localStorage.getItem(NICK_STORAGE_KEY) || "";
+          localStorage.removeItem(NICK_STORAGE_KEY);
+          nickInput.value = "";
         } catch {}
       }
 
@@ -1068,10 +1069,13 @@
             if (!data.ok) throw new Error(data.error || "등록 실패");
 
             try {
-              localStorage.setItem(NICK_STORAGE_KEY, nickname);
+              localStorage.removeItem(NICK_STORAGE_KEY);
             } catch {}
 
+            if (nickInput) nickInput.value = "";
             if (commentInput) commentInput.value = "";
+            selectedRating = 5;
+            renderStarPicker();
             setFeedbackMessage("피드백이 등록되었습니다.", true);
             await loadFeedback(1);
             setTimeout(() => { loadFeedback(1); }, 700);
