@@ -486,7 +486,6 @@
   <script>
     const NCP_KEY_ID = "l6sqku8qgj";
 
-    // ▼ 여기만 본인이 배포한 Google Apps Script 웹 앱 URL(/exec)로 교체하세요.
     const FEEDBACK_API_URL = "https://script.google.com/macros/s/AKfycbyIbwSKLCQzCXhfQ5t1s-gOO3kVJbuQcnEti8G-qaRxxwvjMO3sJYSWjRX6uEs5txCw/exec";
     const FEEDBACK_PAGE_SIZE = 10;
     const NICK_STORAGE_KEY = "shillakwon_feedback_nick_v1";
@@ -972,9 +971,13 @@
       pager.appendChild(makeBtn("다음", current + 1, current >= totalPages));
     }
 
+    function isValidFeedbackApiUrl(url) {
+      return typeof url === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/i.test(url.trim());
+    }
+
     async function loadFeedback(page = 1) {
       const summaryEl = document.getElementById("feedbackSummary");
-      if (!FEEDBACK_API_URL || FEEDBACK_API_URL.includes("https://script.google.com/macros/s/AKfycbyIbwSKLCQzCXhfQ5t1s-gOO3kVJbuQcnEti8G-qaRxxwvjMO3sJYSWjRX6uEs5txCw/exec")) {
+      if (!isValidFeedbackApiUrl(FEEDBACK_API_URL)) {
         if (summaryEl) summaryEl.textContent = "Apps Script URL을 설정해 주세요.";
         renderFeedbackItems([]);
         return;
@@ -982,8 +985,9 @@
 
       try {
         const url = `${FEEDBACK_API_URL}?page=${encodeURIComponent(page)}&limit=${FEEDBACK_PAGE_SIZE}&_t=${Date.now()}`;
-        const res = await fetch(url, { cache: "no-store" });
-        const data = await res.json();
+        const res = await fetch(url, { cache: "no-store", redirect: "follow" });
+        const rawText = await res.text();
+        const data = JSON.parse(rawText);
         if (!data.ok) throw new Error(data.error || "불러오기 실패");
 
         feedbackPage = data.page || 1;
@@ -992,6 +996,7 @@
             ? `총 <strong>${data.total}</strong>건 · 평균 <strong>${data.avgRating}</strong> / 5.0`
             : "등록된 피드백이 없습니다.";
         }
+        setFeedbackMessage("", false);
         renderFeedbackItems(data.items || []);
         renderFeedbackPagination(feedbackPage, data.totalPages || 1);
       } catch (err) {
@@ -1027,7 +1032,7 @@
           e.preventDefault();
           setFeedbackMessage("");
 
-          if (!FEEDBACK_API_URL || FEEDBACK_API_URL.includes("여기에_배포한_GAS_웹앱_URL_입력")) {
+          if (!isValidFeedbackApiUrl(FEEDBACK_API_URL)) {
             setFeedbackMessage("Apps Script 웹 앱 URL을 먼저 설정해 주세요.", false);
             return;
           }
@@ -1069,6 +1074,7 @@
             if (commentInput) commentInput.value = "";
             setFeedbackMessage("피드백이 등록되었습니다.", true);
             await loadFeedback(1);
+            setTimeout(() => { loadFeedback(1); }, 700);
           } catch (err) {
             console.error("피드백 등록 실패:", err);
             setFeedbackMessage(err.message || "등록 중 오류가 발생했습니다.", false);
